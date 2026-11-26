@@ -103,6 +103,7 @@ const normalizeQuoteState = (state: any) => {
     documentMode: state.documentMode ?? 'quotation',
     showProposalCommercial: state.showProposalCommercial ?? false,
     showCompanyShowcase: state.showCompanyShowcase ?? true,
+    fobFreightLabel: typeof state.fobFreightLabel === 'string' ? state.fobFreightLabel : '',
     cifPriceDisplay: state.cifPriceDisplay === 'fob-breakdown' ? 'fob-breakdown' : 'total',
     fobShanghaiLocalCost: Number(state.fobShanghaiLocalCost) || 0,
     cifFreightInsurance: Number(state.cifFreightInsurance) || 0,
@@ -156,6 +157,7 @@ interface QuoteState {
   quotationDate: string;
   elevators: Elevator[];
   freightDestination: string;
+  fobFreightLabel: string;
   freightCost: number;
   exchangeRate: number;
   targetCurrency: string;
@@ -212,6 +214,7 @@ const initialState = {
   quotationDate: todayDate(),
   elevators: [{...elevatorTemplate, id: 1}],
   freightDestination: DEFAULT_FREIGHT_DESTINATION,
+  fobFreightLabel: '',
   freightCost: 600,
   exchangeRate: 1,
   targetCurrency: 'USD',

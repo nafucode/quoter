@@ -16,6 +16,7 @@ import { translateValueToKm } from '@/data/kmValueMap';
 import { translateValueToAr } from '@/data/arValueMap';
 import { getCompanyShowcaseContent } from '@/data/companyShowcase';
 import { optionalItemOwner } from '@/utils/optionalItemOwner';
+import { quoteFreightLabel } from '@/utils/quoteFreightLabel';
 import { isDumbwaiter } from '@/utils/isDumbwaiter';
 import { dumbwaiterConfigurationRows, dumbwaiterConfigurationTitle } from '@/data/dumbwaiterConfiguration';
 
@@ -222,6 +223,7 @@ export async function generateWordBlob(state: {
   quotationDate: string;
   elevators: any[];
   freightDestination: string;
+  fobFreightLabel?: string;
   freightCost: number;
   exchangeRate: number;
   targetCurrency: string;
@@ -519,7 +521,7 @@ export async function generateWordBlob(state: {
     );
   } else {
     priceRows.push(new TableRow({ children: [
-      cell(formatFreightText(localizedFreightDestination(state.freightDestination, state.language), t.freight), {
+      cell(quoteFreightLabel(state.quotationType, state.fobFreightLabel, formatFreightText(localizedFreightDestination(state.freightDestination, state.language), t.freight)), {
         width: priceCols[0] + priceCols[1] + priceCols[2] + priceCols[3],
         colSpan: 4,
       }),

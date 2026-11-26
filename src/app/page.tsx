@@ -8,6 +8,7 @@ import QuoteToolbar from '@/components/QuoteToolbar';
 import Header from '@/components/Header';
 import ElevatorForm from '@/components/ElevatorForm';
 import { quoteFingerprint } from '@/utils/quoteFingerprint';
+import { quoteFreightLabel } from '@/utils/quoteFreightLabel';
 import { CopyPlus, Search, X } from 'lucide-react';
 import { elevatorCategories, createQuoteFromTemplate } from '@/utils/quoteTemplate';
 import { filterQuoteHistory } from '@/utils/filterQuoteHistory';
@@ -189,6 +190,7 @@ const Quote = () => {
     quotationDate,
     elevators,
     freightDestination,
+    fobFreightLabel,
     freightCost,
     exchangeRate,
     targetCurrency,
@@ -550,6 +552,7 @@ const Quote = () => {
       companyName: s.companyName, country: s.country, ruc: s.ruc, quotationNo: s.quotationNo, projectName: s.projectName,
       quotationType: s.quotationType, quotationDate: s.quotationDate,
       elevators: safeElevators, freightDestination: s.freightDestination,
+      ...(s.fobFreightLabel.trim() ? { fobFreightLabel: s.fobFreightLabel.trim() } : {}),
       freightCost: s.freightCost, exchangeRate: s.exchangeRate, targetCurrency: s.targetCurrency,
       cifPriceDisplay: s.cifPriceDisplay,
       fobShanghaiLocalCost: s.fobShanghaiLocalCost,
@@ -686,6 +689,7 @@ const Quote = () => {
         quotationDate: s.quotationDate,
         elevators: s.elevators,
         freightDestination: s.freightDestination,
+        fobFreightLabel: s.fobFreightLabel,
         freightCost: s.freightCost,
         cifPriceDisplay: s.cifPriceDisplay,
         fobShanghaiLocalCost: s.fobShanghaiLocalCost,
@@ -1218,6 +1222,18 @@ const Quote = () => {
                       </select>
                     )}
                   </div>
+                  {quotationType === 'FOB' && (
+                    <div className="sm:col-span-2">
+                      <label htmlFor="fob-freight-label" className="block text-sm font-medium text-gray-700">FOB 运费说明（可选）</label>
+                      <input
+                        id="fob-freight-label"
+                        className="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm"
+                        placeholder={formatFreightText(localizedFreightDestination(freightDestination, language), t.freight)}
+                        value={fobFreightLabel}
+                        onChange={(e) => setField('fobFreightLabel', e.target.value)}
+                      />
+                    </div>
+                  )}
                   {quotationType === 'CIF' && (
                     <div className="sm:col-span-2">
                       <span className="block text-sm font-medium text-gray-700">CIF 价格显示方式</span>
@@ -1925,7 +1941,7 @@ const Quote = () => {
                         </>
                       ) : (
                         <tr>
-                          <td colSpan={4} className="p-2 text-right font-semibold">{formatFreightText(localizedFreightDestination(freightDestination, language), t.freight)}</td>
+                          <td colSpan={4} className="p-2 text-right font-semibold break-words">{quoteFreightLabel(quotationType, fobFreightLabel, formatFreightText(localizedFreightDestination(freightDestination, language), t.freight))}</td>
                           <td className="p-2 text-right">{freightCost.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}</td>
                         </tr>
                       )}

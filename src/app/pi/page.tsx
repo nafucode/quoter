@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Header from "@/components/Header";
 import { useQuoteStore } from "@/store/useQuoteStore";
 import { quoteStorage } from "@/utils/localImageLibrary";
+import { quoteFreightLabel } from "@/utils/quoteFreightLabel";
 
 type PiItem = {
   id: number;
@@ -108,6 +109,7 @@ type QuoteSnapshot = {
   quotationType?: string;
   elevators?: QuoteElevator[];
   freightDestination?: string;
+  fobFreightLabel?: string;
   freightCost?: string | number;
   exchangeRate?: string | number;
   targetCurrency?: string;
@@ -450,7 +452,7 @@ function buildQuotePricing(source: QuoteSnapshot): QuotePricing | null {
   return {
     currency: "USD",
     rows,
-    freightText: quoteFreightText(String(source.freightDestination || "")),
+    freightText: quoteFreightLabel(source.quotationType, source.fobFreightLabel, quoteFreightText(String(source.freightDestination || ""))),
     freightCost,
     grandTotal,
     targetCurrency,
