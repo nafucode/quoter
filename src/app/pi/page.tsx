@@ -546,6 +546,7 @@ export default function ProformaInvoicePage() {
   const [activeHistoryId, setActiveHistoryId] = useState<number | null>(null);
   const [activePiHistoryId, setActivePiHistoryId] = useState<number | null>(null);
   const [piSaved, setPiSaved] = useState(false);
+  const [wordExportState, setWordExportState] = useState<"idle" | "working" | "error">("idle");
   const quote = useQuoteStore();
 
   useEffect(() => {
@@ -682,6 +683,67 @@ export default function ProformaInvoicePage() {
     }, 500);
   };
 
+  const handleExportWord = async () => {
+    setWordExportState("working");
+    try {
+      const { generatePiWordBlob } = await import("@/utils/generatePiWord");
+      const imported = form.quotePricing;
+      const currency = imported?.currency || form.currency;
+      const money = (amount: number) => `${currency} ${formatMoney(amount)}`;
+      const blob = await generatePiWordBlob({
+        sellerTel: form.sellerTel,
+        headerFields: [
+          ["Messrs.", form.buyerName], ["Contract No.", form.contractNo], ["Tel", form.buyerTel],
+          ["PI No.", piNo], ["Issue Date", form.issueDate], ["Address", form.buyerAddress],
+          ...(form.showBuyerEmail && form.buyerEmail ? [["Email", form.buyerEmail] as [string, string]] : []),
+          ...(form.showBuyerTaxNo && form.buyerTaxNo ? [["Tax No.", form.buyerTaxNo] as [string, string]] : []),
+        ],
+        currency,
+        columns: imported ? ["Description", "Specs", "QTY-sets", "Unit Price", "Total Price"]
+          : ["No.", "Name", "Capacity", "Speed", "F/S", "Qty", "Unit", "Unit Price", "Total"],
+        widths: imported ? [32, 25, 11, 16, 16] : [6, 20, 12, 9, 7, 6, 8, 16, 16],
+        items: imported
+          ? imported.rows.map((row) => [
+              row.description, row.specs, String(row.quantity), formatMoney(Number(row.unitPrice || 0)),
+              formatMoney(Number(row.quantity || 0) * Number(row.unitPrice || 0)),
+            ])
+          : form.items.map((item, index) => [
+              String(index + 1), item.name, item.capacity, item.speed, item.floorsStops,
+              String(item.quantity), item.unit, formatMoney(Number(item.unitPrice || 0)),
+              formatMoney(Number(item.quantity || 0) * Number(item.unitPrice || 0)),
+            ]),
+        freight: form.freightDescription || form.freightAmount > 0
+          ? [form.freightDescription || "Freight", money(Number(form.freightAmount || 0))] : undefined,
+        total: money(total),
+        alternateTotal: form.showTargetCurrency && form.targetCurrency && (!imported || targetTotal > 0)
+          ? ["Equivalent amount", `${form.targetCurrency} ${formatMoney(targetTotal)}`] : undefined,
+        terms: [
+          ["Description Of Goods", form.goodsDescription], ["Delivery Terms", form.deliveryTerms],
+          ["Lead Time", form.leadTime], ["Payment Terms", form.paymentTerms],
+          ["Port of Shipment", form.portOfShipment], ["Destination", form.destination],
+          ["Country of Origin", form.countryOfOrigin],
+        ],
+        bankFields: [
+          ["Beneficiary Bank", form.bankName], ["A/C No", form.accountNo], ["Swift Code", form.swiftCode],
+          ["Bank Address", form.bankAddress], ["Intermediary Bank", form.intermediaryBank],
+          ["Intermediary SWIFT BIC", form.intermediarySwift], ["Beneficiary", form.beneficiary],
+          ["Address of Beneficiary", form.beneficiaryAddress],
+        ].filter(([, value]) => value.trim()) as [string, string][],
+        additionalRequirements: form.additionalRequirements,
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${buildPiFileTitle()}.docx`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setWordExportState("idle");
+    } catch (error) {
+      console.error("PI Word export failed", error);
+      setWordExportState("error");
+    }
+  };
+
   const loadPiFromHistory = (entry: PiHistoryEntry) => {
     setForm(normalizePiForm(entry.form));
     setActivePiHistoryId(entry.id);
@@ -804,11 +866,20 @@ export default function ProformaInvoicePage() {
               返回报价
             </Link>
             <button
+              type="button"
+              onClick={handleExportWord}
+              disabled={wordExportState === "working"}
+              className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50"
+            >
+              {wordExportState === "working" ? "正在生成…" : "导出 Word"}
+            </button>
+            <button
               onClick={handlePrintPdf}
               className="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700"
             >
               打印 / PDF
             </button>
+            {wordExportState === "error" && <p role="alert" className="w-full text-right text-sm text-red-700">Word 导出失败，请重试。</p>}
           </div>
         </div>
       </div>
