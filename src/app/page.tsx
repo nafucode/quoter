@@ -13,6 +13,7 @@ import { CopyPlus, Search, X } from 'lucide-react';
 import { elevatorCategories, createQuoteFromTemplate } from '@/utils/quoteTemplate';
 import { filterQuoteHistory } from '@/utils/filterQuoteHistory';
 import EditorNavigator from '@/components/EditorNavigator';
+import CustomerNameInput from '@/components/CustomerNameInput';
 import { useQuoteStore } from '@/store/useQuoteStore';
 import { hasDraftReadError, quoteStorage } from '@/utils/localImageLibrary';
 import { getTranslations } from '@/data/translations';
@@ -27,7 +28,7 @@ import { standardFeatures } from '@/data/standardFeatures';
 import { isPlatformLift, platformText } from '@/data/partListDefaults';
 import { platformFeatures } from '@/data/platformFeatures';
 import { translateStandardFeature } from '@/data/standardFeatureTranslations';
-import { countryGroups } from '@/data/countryOptions';
+import { getCountryGroups } from '@/data/countryOptions';
 import { countryPorts } from '@/data/countryPorts';
 import CompanyShowcase, { type CompanyShowcaseHandle } from '@/components/CompanyShowcase';
 
@@ -274,6 +275,7 @@ const Quote = () => {
   const [preflightIssues, setPreflightIssues] = useState<ExportPreflightIssue[]>([]);
   const [pendingExport, setPendingExport] = useState<ExportKind | null>(null);
   const [quoteHistory, setQuoteHistory] = useState<any[]>([]);
+  const countryGroups = useMemo(() => getCountryGroups(quoteHistory), [quoteHistory]);
   const [historySearch, setHistorySearch] = useState('');
   const [versionStatus, setVersionStatus] = useState<{
     currentSha: string;
@@ -433,9 +435,7 @@ const Quote = () => {
     });
   };
 
-  const selectCompanyOption = (name: string) => {
-    const selected = companyOptions.find(option => option.name === name);
-    if (!selected) return;
+  const selectCompanyOption = (selected: { name: string; country?: string }) => {
     setField('companyName', selected.name);
     if (selected.country) setField('country', selected.country);
   };
@@ -1033,8 +1033,9 @@ const Quote = () => {
               <h2 className="flex flex-wrap items-center justify-between gap-2 text-xl font-semibold">{isProposal ? '参数方案详情' : '报价详情'}<span role="status" className="text-xs font-normal text-gray-400 no-print">{draftSavedAt ? `草稿已保存到本机 · ${draftSavedAt}` : '本机自动保存'}</span></h2>
               <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-end">
                 <div className="w-full sm:w-64">
-                  <label className="block text-sm font-medium text-gray-700" title="Country">国家</label>
+                  <label htmlFor="quote-country" className="block text-sm font-medium text-gray-700" title="Country">国家</label>
                   <select
+                    id="quote-country"
                     className="mt-1 block w-full rounded-md border border-gray-300 bg-white p-2 text-sm text-gray-700 shadow-sm"
                     value={country}
                     onChange={(e) => handleCountryChange(e.target.value)}
@@ -1066,12 +1067,15 @@ const Quote = () => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700" title="Company Name">公司名称</label>
+                <label htmlFor="quote-company-name" className="block text-sm font-medium text-gray-700" title="Company Name">公司名称</label>
                 <div className="mt-1 flex gap-2">
-                  <input
-                    className="block w-full p-2 border border-gray-300 rounded-md shadow-sm"
+                  <CustomerNameInput
+                    id="quote-company-name"
+                    inputClassName="block w-full p-2 border border-gray-300 rounded-md shadow-sm"
                     value={companyName}
-                    onChange={(e) => setField('companyName', e.target.value)}
+                    options={companyOptions}
+                    onChange={(name) => setField('companyName', name)}
+                    onSelect={selectCompanyOption}
                   />
                   <button
                     type="button"
@@ -1081,20 +1085,6 @@ const Quote = () => {
                     保存
                   </button>
                 </div>
-                {companyOptions.length > 0 && (
-                  <select
-                    className="mt-2 block w-full rounded-md border border-gray-300 bg-white p-2 text-sm text-gray-700 shadow-sm"
-                    value=""
-                    onChange={(e) => e.target.value && selectCompanyOption(e.target.value)}
-                  >
-                    <option value="">选择已保存公司</option>
-                    {companyOptions.map(option => (
-                      <option key={option.name} value={option.name}>
-                        {option.name}{option.country ? ` · ${option.country}` : ''}
-                      </option>
-                    ))}
-                  </select>
-                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700">{isProposal ? 'Proposal No' : 'Quotation No'}<span className="block text-xs text-gray-500">{isProposal ? '方案编号' : '报价单号'}</span></label>

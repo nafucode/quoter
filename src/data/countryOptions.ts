@@ -118,8 +118,7 @@ export const popularCountries: CountryOption[] = [
   'United Arab Emirates',
 ].map((value) => countryByValue.get(value)).filter(Boolean) as CountryOption[];
 
-export const countryGroups: CountryGroup[] = [
-  { group: '常用国家', options: popularCountries },
+const regionalGroups: CountryGroup[] = [
   { group: '非洲', options: africaCountries },
   { group: '亚洲', options: asiaCountries },
   { group: '欧洲', options: europeCountries },
@@ -127,3 +126,22 @@ export const countryGroups: CountryGroup[] = [
   { group: '南美洲', options: southAmericaCountries },
   { group: '大洋洲', options: oceaniaCountries },
 ];
+
+export function getCountryGroups(history: { country?: unknown; state?: { country?: unknown } }[]): CountryGroup[] {
+  const counts = new Map<string, number>();
+  for (const entry of history) {
+    const country = entry?.state?.country || entry?.country;
+    if (typeof country === 'string' && countryByValue.has(country)) {
+      counts.set(country, (counts.get(country) ?? 0) + 1);
+    }
+  }
+  const ranked = [...counts.keys()].sort((a, b) => counts.get(b)! - counts.get(a)!);
+  const top = [...new Set([...ranked, ...popularCountries.map(option => option.value)])].slice(0, popularCountries.length);
+  const featured = new Set(top);
+  return [
+    { group: '常用国家', options: top.map(country => countryByValue.get(country)!) },
+    ...regionalGroups.map(({ group, options }) => ({
+      group, options: options.filter(option => !featured.has(option.value)),
+    })).filter(({ options }) => options.length > 0),
+  ];
+}

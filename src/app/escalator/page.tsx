@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Header from '@/components/Header';
+import CustomerNameInput from '@/components/CustomerNameInput';
 import {
   defaultEscalatorConfigRows,
   defaultEscalatorFunctionRows,
@@ -23,7 +24,7 @@ import {
   translateEscalatorValue,
 } from '@/data/escalatorTranslations';
 import { Lang } from '@/data/translations';
-import { countryGroups } from '@/data/countryOptions';
+import { getCountryGroups } from '@/data/countryOptions';
 import { generateEscalatorWordBlob } from '@/utils/generateEscalatorWord';
 
 type EscalatorQuoteState = {
@@ -123,6 +124,7 @@ export default function EscalatorQuotePage() {
   const [hydrated, setHydrated] = useState(false);
   const [draftSavedAt, setDraftSavedAt] = useState('');
   const [quoteHistory, setQuoteHistory] = useState<any[]>([]);
+  const countryGroups = useMemo(() => getCountryGroups(quoteHistory), [quoteHistory]);
   const [companies, setCompanies] = useState<{name: string; country?: string}[]>([]);
   const customers = new Map<string, string>();
   for (const c of [...quoteHistory].reverse()) {
@@ -464,16 +466,15 @@ export default function EscalatorQuotePage() {
             </div>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <div>
-                <label className="text-sm font-medium text-gray-700">客户名称
-                  <input className={inputClass} value={state.customer} onChange={e => setField('customer', e.target.value)} />
-                </label>
-                <select aria-label="选择已保存客户" className={inputClass} value="" onChange={e => {
-                  const name = e.target.value;
-                  if (name) setState(s => ({...s, customer: name, country: customers.get(name) || ''}));
-                }}>
-                  <option value="">选择已保存客户</option>
-                  {[...customers.keys()].map(name => <option key={name}>{name}</option>)}
-                </select>
+                <label htmlFor="escalator-customer-name" className="text-sm font-medium text-gray-700">客户名称</label>
+                <CustomerNameInput
+                  id="escalator-customer-name"
+                  inputClassName={inputClass}
+                  value={state.customer}
+                  options={[...customers].map(([name, country]) => ({ name, country }))}
+                  onChange={name => setField('customer', name)}
+                  onSelect={({ name, country }) => setState(s => ({ ...s, customer: name, country: country || s.country }))}
+                />
               </div>
               <label className="text-sm font-medium text-gray-700">国家
                 <select className={inputClass} value={state.country} onChange={e => setField('country', e.target.value)}>
